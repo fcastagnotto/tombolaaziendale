@@ -95,8 +95,8 @@ const params = new URLSearchParams(location.search);
 const TOPIC = TOPIC_BASE + (params.get('canale') ? '-' + params.get('canale').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,20) : '');
 
 let cur = null, CELLS = [], marks = [], reached = {}, me = store.get('bingo-name') || '';
-const claims = {};      // prize -> {name, card, time}  (first claim seen, server order)
-const seen = new Set(); // ntfy message ids
+let claims = {};        // prize -> {name, card, time, id}  (first claim after last reset, server order)
+const OPEN = Date.now();
 let pending = store.get('bingo-pending-'+TOPIC) || [];
 
 const LINES = [];
@@ -144,7 +144,7 @@ function stats(){
   return [m, f, marks.filter(Boolean).length];
 }
 function renderHeader(){
-  $('sub').innerHTML = 'Cartella di <b>'+esc(me)+'</b> · n. '+cur;
+  $('sub').innerHTML = 'Cartella di <b>'+esc(me)+'</b> · n. '+cur + (params.get('canale') ? ' · <i>canale '+esc(params.get('canale'))+'</i>' : '');
 }
 function renderLevels(popKey){
   const box = $('levels'); box.innerHTML = '';
@@ -223,7 +223,16 @@ function check(){
   }
 }
 
-/* ---------- realtime (ntfy.sh) ---------- */
+/* ---------- realtime (ntfy.sh) ----------
+   The ntfy topic is an append-only log. Every phone keeps a copy of it and
+   rebuilds the whole state (prizes, last reset) from scratch on every change:
+   - a full poll of the cached log at start, every 15 s, and when the phone wakes up
+   - a live SSE stream for instant updates
+   So late joiners and phones that slept are always realigned. */
+const logMap = new Map();   // id -> ntfy event
+let logOrder = [];          // ids in server order
+const notified = new Set();
+
 function publish(k){
   pending.push({p:k, name:me, card:cur, t:Date.now()});
   store.set('bingo-pending-'+TOPIC, pending);
@@ -235,50 +244,127 @@ async function flush(){
   flushing = true;
   while (pending.length){
     const msg = pending[0];
-    if (claims[msg.p]) { pending.shift(); continue; }   // already taken, don't bother
+    if (claims[msg.p]) { pending.shift(); continue; }
     try {
       const r = await fetch(NTFY+'/'+TOPIC, {method:'POST', body: JSON.stringify(msg)});
       if (!r.ok) throw new Error(r.status);
       pending.shift();
-    } catch(e) { break; }
+      setNet(true);
+    } catch(e) { setNet(false); break; }
   }
   store.set('bingo-pending-'+TOPIC, pending);
   flushing = false;
 }
+
+function ingest(ev){
+  if (!ev || ev.event !== 'message' || !ev.id) return false;
+  if (logMap.has(ev.id)) return false;
+  logMap.set(ev.id, ev); logOrder.push(ev.id);
+  return true;
+}
+
+function rebuild(){
+  const next = {}; let resetT = 0;
+  for (const id of logOrder){
+    const ev = logMap.get(id); let m;
+    try { m = JSON.parse(ev.message); } catch(e){ continue; }
+    if (!m) continue;
+    const t = ev.time ? ev.time*1000 : (m.t || 0);
+    if (m.type === 'reset') { for (const k in next) delete next[k]; resetT = Math.max(resetT, t); continue; }
+    if (!LV[m.p] || typeof m.name !== 'string') continue;
+    if (!next[m.p]) next[m.p] = {name: m.name.slice(0,24), card: m.card, time: t, id: ev.id};
+  }
+
+  // a reset newer than the last one this phone applied wipes the local card too
+  const seenReset = store.get('bingo-reset-'+TOPIC) || 0;
+  let wiped = false;
+  if (resetT > seenReset) {
+    store.set('bingo-reset-'+TOPIC, resetT);
+    pending = []; store.set('bingo-pending-'+TOPIC, pending);
+    try { Object.keys(localStorage).filter(k=>k.startsWith('bingo-card-')).forEach(k=>localStorage.removeItem(k)); } catch(e){}
+    marks = Array(25).fill(false); reached = {};
+    wiped = true;
+    if (cur && resetT >= OPEN - 15000) { news('🔄 Nuova partita! Cartelle e premi azzerati.'); buzz([100,80,100]); }
+  }
+
+  // announce new wins by others (only recent ones, not old history)
+  let pop = null;
+  for (const L of LEVELS){
+    const c = next[L.k];
+    if (!c || notified.has(c.id)) continue;
+    notified.add(c.id);
+    if (!claims[L.k] || claims[L.k].id !== c.id) pop = L.k;
+    if (cur && c.time >= OPEN - 15000 && !isMe(c)) announceOther(L, c);
+  }
+  claims = next;
+  pending = pending.filter(p => !claims[p.p]);
+  store.set('bingo-pending-'+TOPIC, pending);
+  if (cur) { if (wiped) render(); else renderLevels(pop); }
+}
+
+let otherQ = [], otherBusy = false;
+function announceOther(L, c){
+  otherQ.push([L, c]);
+  if (!otherBusy) nextOther();
+}
+function nextOther(){
+  const it = otherQ.shift();
+  if (!it) { otherBusy = false; return; }
+  otherBusy = true;
+  const [L, c] = it;
+  toast(L.name.toUpperCase()+'!', c.name+' ha fatto '+L.name.toLowerCase()+' · '+hhmm(c.time), '#8a6a1e');
+  news('🎉 '+c.name+' ha fatto '+L.name.toUpperCase()+'!');
+  buzz([250,120,250]);
+  confetti(30);
+  setTimeout(nextOther, 2600);
+}
+
+function setNet(ok){ $('net').className = 'net ' + (ok ? 'on' : 'off'); }
+
+let polling = false;
+async function poll(){
+  if (polling) return;
+  polling = true;
+  try {
+    const r = await fetch(NTFY+'/'+TOPIC+'/json?poll=1&since=all', {cache:'no-store'});
+    if (!r.ok) throw new Error(r.status);
+    const txt = await r.text();
+    const evs = txt.split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch(e){ return null; } })
+                   .filter(ev => ev && ev.event === 'message' && ev.id);
+    // the poll is authoritative for order; keep live-only events (newer) at the end
+    const ids = evs.map(ev => ev.id), inPoll = new Set(ids);
+    evs.forEach(ev => logMap.set(ev.id, ev));
+    logOrder = ids.concat(logOrder.filter(id => !inPoll.has(id)));
+    setNet(true);
+    rebuild();
+    flush();
+  } catch(e) { setNet(false); }
+  polling = false;
+}
+
+let es = null;
+function connectLive(){
+  try { if (es) es.close(); } catch(e){}
+  const last = logOrder.length ? logOrder[logOrder.length-1] : null;
+  try { es = new EventSource(NTFY+'/'+TOPIC+'/sse' + (last ? '?since='+encodeURIComponent(last) : '')); } catch(e){ es = null; return; }
+  es.onopen = () => setNet(true);
+  es.onerror = () => {
+    setNet(false);
+    if (es && es.readyState === 2) setTimeout(connectLive, 3000);   // closed for good: reopen ourselves
+  };
+  es.onmessage = e => { let ev; try { ev = JSON.parse(e.data); } catch(x){ return; } if (ingest(ev)) rebuild(); };
+}
+
+function wake(){ poll(); connectLive(); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+addEventListener('online', wake);
+addEventListener('focus', poll);
+setInterval(() => { if (document.visibilityState === 'visible') { poll(); } }, 15000);
 setInterval(flush, 5000);
 
-let live = false;
-function handle(raw, isLive){
-  let ev; try{ ev = JSON.parse(raw); }catch(e){ return; }
-  if (ev.event !== 'message' || !ev.id || seen.has(ev.id)) return;
-  seen.add(ev.id);
-  let m; try{ m = JSON.parse(ev.message); }catch(e){ return; }
-  if (m && m.type === 'reset') { applyReset(ev.time ? ev.time*1000 : Date.now(), isLive); return; }
-  if (!m || !LV[m.p] || typeof m.name !== 'string') return;
-  if (claims[m.p]) return;                       // first one wins
-  claims[m.p] = {name: m.name.slice(0,24), card: m.card, time: (ev.time ? ev.time*1000 : m.t)};
-  if (!cur) return;
-  renderLevels(m.p);
-  if (isLive && !isMe(claims[m.p])) {
-    news('🎉 ' + claims[m.p].name + ' ha fatto ' + LV[m.p].name.toUpperCase() + '!');
-    buzz(120);
-  }
-}
-function applyReset(t, isLive){
-  for (const k in claims) delete claims[k];
-  const seenReset = store.get('bingo-reset-'+TOPIC) || 0;
-  if (t > seenReset) {
-    store.set('bingo-reset-'+TOPIC, t);
-    pending = []; store.set('bingo-pending-'+TOPIC, pending);
-    // wipe every saved card on this phone
-    try { Object.keys(localStorage).filter(k=>k.startsWith('bingo-card-')).forEach(k=>localStorage.removeItem(k)); } catch(e){}
-    if (cur) { marks = Array(25).fill(false); reached = {}; }
-    if (isLive) news('🔄 Nuova partita! Cartelle e premi azzerati.');
-  }
-  if (cur) render();
-}
+/* ---------- admin ---------- */
 async function isAdmin(){
-  const k = params.get('admin'); if (!k || !crypto.subtle) return false;
+  const k = params.get('admin'); if (!k || !(window.crypto && crypto.subtle)) return false;
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k));
   return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join('') === ADMIN_HASH;
 }
@@ -289,21 +375,12 @@ $('globalReset').onclick = async () => {
   clearTimeout(gArmed); gArmed = null; btn.textContent = 'Invio…';
   try {
     const r = await fetch(NTFY+'/'+TOPIC, {method:'POST', body: JSON.stringify({type:'reset', t:Date.now()})});
-    btn.textContent = r.ok ? 'Fatto ✓' : 'Errore, riprova';
+    btn.textContent = r.ok ? 'Fatto ✓' : 'Errore '+r.status+', riprova';
+    poll();
   } catch(e) { btn.textContent = 'Niente rete, riprova'; }
   setTimeout(()=>btn.textContent='Nuova partita per tutti', 2500);
 };
 isAdmin().then(ok => { if (ok) $('adminBar').classList.remove('hidden'); });
-
-function connect(){
-  let es;
-  try { es = new EventSource(NTFY+'/'+TOPIC+'/sse?since=all'); } catch(e){ return; }
-  // messages from the cache arrive first; treat the first second as history
-  const t0 = Date.now();
-  es.onopen = () => { $('net').className = 'net on'; flush(); };
-  es.onerror = () => { $('net').className = 'net off'; };
-  es.onmessage = e => handle(e.data, Date.now() - t0 > 1500);
-}
 
 /* ---------- confetti ---------- */
 function confetti(count){
@@ -355,7 +432,7 @@ function start(){
   openCard(n);
 }
 
-connect();
+wake();
 if (me) { $('game').classList.remove('hidden'); start(); }
 else showLogin();
 </script>
