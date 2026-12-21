@@ -280,6 +280,7 @@ function ingest(ev){
   return true;
 }
 
+let localResetAt = store.get('bingo-localreset-'+TOPIC) || 0;
 function rebuild(){
   const next = {}; let resetT = 0;
   for (const id of logOrder){
@@ -289,9 +290,11 @@ function rebuild(){
     const t = ev.time ? ev.time*1000 : (m.t || 0);
     if (m.type === 'reset') { for (const k in next) delete next[k]; resetT = Math.max(resetT, t); continue; }
     if (!LV[m.p] || typeof m.name !== 'string') continue;
+    if (localResetAt && t < localResetAt - 5000) continue;
     if (!next[m.p]) next[m.p] = {name: m.name.slice(0,24), card: m.card, time: t, id: ev.id};
   }
 
+  if (localResetAt && resetT >= localResetAt - 120000) { localResetAt = 0; store.set('bingo-localreset-'+TOPIC, 0); }
   // a reset newer than the last one this phone applied wipes the local card too
   const seenReset = store.get('bingo-reset-'+TOPIC) || 0;
   let wiped = false;
@@ -397,7 +400,15 @@ $('globalReset').onclick = async () => {
   const btn = $('globalReset');
   if (!gArmed){ btn.textContent = 'Sicuro? Tocca di nuovo'; gArmed = setTimeout(()=>{ gArmed=null; btn.textContent='Nuova partita per tutti'; }, 3000); return; }
   clearTimeout(gArmed); gArmed = null; btn.textContent = 'Invio…';
-  const res = await send({type:'reset', t:Date.now()});
+  // wipe this phone right away, whatever happens to the network
+  const now = Date.now();
+  localResetAt = now; store.set('bingo-localreset-'+TOPIC, now);
+  store.set('bingo-reset-'+TOPIC, now);
+  try { Object.keys(localStorage).filter(k=>k.startsWith('bingo-card-')).forEach(k=>localStorage.removeItem(k)); } catch(e){}
+  pending = pending.filter(p => p.type === 'reset'); store.set('bingo-pending-'+TOPIC, pending);
+  marks = Array(25).fill(false); reached = {}; claims = {};
+  render(); news('🔄 Nuova partita! Cartelle e premi azzerati.');
+  const res = await send({type:'reset', t:now});
   if (res === 'fail') {
     pending.push({type:'reset', t:Date.now()}); store.set('bingo-pending-'+TOPIC, pending);
     btn.textContent = 'Non inviato ('+lastErr+'), riprovo da solo';
