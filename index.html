@@ -72,7 +72,10 @@
     </div>
     <p class="rules">Tocca la casella quando senti la frase o vedi la scena.<br>Linee: righe, colonne e diagonali.<br>Vince il premio chi ci arriva per primo: lo vedono tutti in tempo reale.</p>
     <p class="rules"><button class="linkbtn" id="rename">Cambia nome</button></p>
-    <div class="bar hidden" id="adminBar"><button id="globalReset" style="background:#7a1e24">Nuova partita per tutti</button></div>
+    <div class="hidden" id="adminBar">
+      <div class="bar"><button id="globalReset" style="background:#7a1e24">Nuova partita per tutti</button><button id="diag">Test collegamento</button></div>
+      <p class="rules" id="diagOut"></p>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -238,19 +241,33 @@ function publish(k){
   store.set('bingo-pending-'+TOPIC, pending);
   flush();
 }
+let lastErr = '';
+async function send(obj){
+  const body = JSON.stringify(obj);
+  try {
+    const r = await fetch(NTFY+'/'+TOPIC, {method:'POST', body});
+    if (r.ok) return 'ok';
+    lastErr = 'HTTP '+r.status; if (r.status === 429) backoff();
+    return 'fail';
+  } catch(e) {
+    // an error page without CORS headers (e.g. rate limit) looks like a network error:
+    // send it again "blind"; the next poll tells us if it arrived
+    try { await fetch(NTFY+'/'+TOPIC, {method:'POST', body, mode:'no-cors'}); lastErr = 'invio senza conferma'; return 'maybe'; }
+    catch(e2) { lastErr = (e2 && e2.message) || 'rete non raggiungibile'; return 'fail'; }
+  }
+}
 let flushing = false;
 async function flush(){
   if (flushing || !pending.length) return;
   flushing = true;
   while (pending.length){
     const msg = pending[0];
-    if (claims[msg.p]) { pending.shift(); continue; }
-    try {
-      const r = await fetch(NTFY+'/'+TOPIC, {method:'POST', body: JSON.stringify(msg)});
-      if (!r.ok) throw new Error(r.status);
-      pending.shift();
-      setNet(true);
-    } catch(e) { setNet(false); break; }
+    if (msg.p && claims[msg.p]) { pending.shift(); continue; }
+    const res = await send(msg);
+    if (res === 'fail') { setNet(false); break; }
+    pending.shift();
+    if (res === 'ok') setNet(true);
+    setTimeout(poll, 1500);
   }
   store.set('bingo-pending-'+TOPIC, pending);
   flushing = false;
@@ -297,7 +314,7 @@ function rebuild(){
     if (cur && c.time >= OPEN - 15000 && !isMe(c)) announceOther(L, c);
   }
   claims = next;
-  pending = pending.filter(p => !claims[p.p]);
+  pending = pending.filter(p => !(p.p && claims[p.p]));
   store.set('bingo-pending-'+TOPIC, pending);
   if (cur) { if (wiped) render(); else renderLevels(pop); }
 }
@@ -321,24 +338,26 @@ function nextOther(){
 
 function setNet(ok){ $('net').className = 'net ' + (ok ? 'on' : 'off'); }
 
-let polling = false;
-async function poll(){
-  if (polling) return;
-  polling = true;
+let polling = false, lastPoll = 0, pollEvery = 45000, nextPollAt = 0;
+function backoff(){ pollEvery = Math.min(pollEvery*2, 180000); nextPollAt = Date.now() + pollEvery; }
+async function poll(force){
+  const now = Date.now();
+  if (polling || (!force && now - lastPoll < 8000)) return;
+  polling = true; lastPoll = now;
   try {
     const r = await fetch(NTFY+'/'+TOPIC+'/json?poll=1&since=all', {cache:'no-store'});
-    if (!r.ok) throw new Error(r.status);
+    if (!r.ok) { lastErr = 'HTTP '+r.status; if (r.status === 429) backoff(); throw new Error(lastErr); }
     const txt = await r.text();
     const evs = txt.split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch(e){ return null; } })
                    .filter(ev => ev && ev.event === 'message' && ev.id);
-    // the poll is authoritative for order; keep live-only events (newer) at the end
     const ids = evs.map(ev => ev.id), inPoll = new Set(ids);
     evs.forEach(ev => logMap.set(ev.id, ev));
     logOrder = ids.concat(logOrder.filter(id => !inPoll.has(id)));
+    pollEvery = 45000; nextPollAt = Date.now() + pollEvery + Math.random()*10000;
     setNet(true);
     rebuild();
     flush();
-  } catch(e) { setNet(false); }
+  } catch(e) { if (!lastErr) lastErr = (e && e.message) || 'errore'; setNet(false); if (Date.now() >= nextPollAt) backoff(); }
   polling = false;
 }
 
@@ -355,11 +374,16 @@ function connectLive(){
   es.onmessage = e => { let ev; try { ev = JSON.parse(e.data); } catch(x){ return; } if (ingest(ev)) rebuild(); };
 }
 
-function wake(){ poll(); connectLive(); }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+function wake(){ poll(true); if (!es || es.readyState === 2) connectLive(); }
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+  poll(true);
+  if (!es || es.readyState === 2 || Date.now() - hiddenAt > 20000) connectLive();   // after a nap, don't trust the old stream
+});
 addEventListener('online', wake);
 addEventListener('focus', poll);
-setInterval(() => { if (document.visibilityState === 'visible') { poll(); } }, 15000);
+setInterval(() => { if (document.visibilityState === 'visible' && Date.now() >= nextPollAt) poll(); }, 5000);
 setInterval(flush, 5000);
 
 /* ---------- admin ---------- */
@@ -373,12 +397,22 @@ $('globalReset').onclick = async () => {
   const btn = $('globalReset');
   if (!gArmed){ btn.textContent = 'Sicuro? Tocca di nuovo'; gArmed = setTimeout(()=>{ gArmed=null; btn.textContent='Nuova partita per tutti'; }, 3000); return; }
   clearTimeout(gArmed); gArmed = null; btn.textContent = 'Invio…';
-  try {
-    const r = await fetch(NTFY+'/'+TOPIC, {method:'POST', body: JSON.stringify({type:'reset', t:Date.now()})});
-    btn.textContent = r.ok ? 'Fatto ✓' : 'Errore '+r.status+', riprova';
-    poll();
-  } catch(e) { btn.textContent = 'Niente rete, riprova'; }
-  setTimeout(()=>btn.textContent='Nuova partita per tutti', 2500);
+  const res = await send({type:'reset', t:Date.now()});
+  if (res === 'fail') {
+    pending.push({type:'reset', t:Date.now()}); store.set('bingo-pending-'+TOPIC, pending);
+    btn.textContent = 'Non inviato ('+lastErr+'), riprovo da solo';
+  } else {
+    btn.textContent = res === 'ok' ? 'Fatto ✓' : 'Inviato, verifico…';
+  }
+  setTimeout(()=>poll(true), 1200);
+  setTimeout(()=>btn.textContent='Nuova partita per tutti', 4000);
+};
+$('diag').onclick = async () => {
+  const out = $('diagOut'); out.textContent = 'Controllo…';
+  const t0 = Date.now(); let a, b;
+  try { const r = await fetch(NTFY+'/v1/health', {cache:'no-store'}); a = 'server '+(r.ok ? 'OK' : 'HTTP '+r.status); } catch(e){ a = 'server NON raggiungibile ('+e.message+')'; }
+  try { const r = await fetch(NTFY+'/'+TOPIC+'/json?poll=1&since=all', {cache:'no-store'}); b = r.ok ? ((await r.text()).split('\n').filter(Boolean).length+' messaggi sul canale') : 'canale HTTP '+r.status; } catch(e){ b = 'canale NON raggiungibile ('+e.message+')'; }
+  out.textContent = a+' · '+b+' · '+(Date.now()-t0)+' ms · diretta '+(es ? ['connessione','attiva','chiusa'][es.readyState] : 'assente')+(lastErr ? ' · ultimo errore: '+lastErr : '');
 };
 isAdmin().then(ok => { if (ok) $('adminBar').classList.remove('hidden'); });
 
