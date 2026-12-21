@@ -63,7 +63,7 @@
   </div>
 
   <div id="game" class="hidden">
-    <p class="sub"><span id="sub"></span><span class="net" id="net" title="collegamento"></span></p>
+    <p class="sub"><span id="sub"></span><span class="net" id="net"></span> <span id="netTxt" style="font-size:12px"></span></p>
     <div class="levels" id="levels"></div>
     <div class="grid" id="grid"></div>
     <div class="status" id="status"></div>
@@ -71,10 +71,10 @@
       <button id="reset">Azzera</button>
     </div>
     <p class="rules">Tocca la casella quando senti la frase o vedi la scena.<br>Linee: righe, colonne e diagonali.<br>Vince il premio chi ci arriva per primo: lo vedono tutti in tempo reale.</p>
-    <p class="rules"><button class="linkbtn" id="rename">Cambia nome</button></p>
+    <p class="rules"><button class="linkbtn" id="rename">Cambia nome</button> · <button class="linkbtn" id="diag">Stato collegamento</button></p>
+    <p class="rules" id="diagOut"></p>
     <div class="hidden" id="adminBar">
-      <div class="bar"><button id="globalReset" style="background:#7a1e24">Nuova partita per tutti</button><button id="diag">Test collegamento</button></div>
-      <p class="rules" id="diagOut"></p>
+      <div class="bar"><button id="globalReset" style="background:#7a1e24">Nuova partita per tutti</button></div>
     </div>
   </div>
 </div>
@@ -156,7 +156,7 @@ function renderLevels(popKey){
     const c = claims[L.k];
     let cls = 'lv', sub = L.desc;
     if (c){ cls += isMe(c) ? ' mine' : ' other'; sub = (isMe(c) ? 'tu' : esc(c.name)) + ' · ' + hhmm(c.time); }
-    else if (reached[L.k]){ cls += ' mine'; sub = 'tu · ' + hhmm(reached[L.k]); }
+    else if (reached[L.k]){ cls += ' mine'; sub = 'tu · ' + hhmm(reached[L.k]) + (pending.some(p=>p.p===L.k) ? ' · invio…' : ''); }
     if (popKey===L.k) cls += ' pop';
     d.className = cls;
     d.innerHTML = '<b>'+L.name+'</b><span>'+sub+'</span>';
@@ -221,7 +221,7 @@ function check(){
     toast(top.name.toUpperCase()+'!', 'Ma '+c.name+' ci è arrivato prima, alle '+hhmm(c.time), '#7a5a1e');
     buzz(60);
   } else {
-    toast(top.name.toUpperCase()+'!', 'Avviso inviato a tutti');
+    toast(top.name.toUpperCase()+'!', 'Invio agli altri…');
     buzz([80,60,160]); confetti(40 + idx*30);
   }
 }
@@ -271,6 +271,7 @@ async function flush(){
   }
   store.set('bingo-pending-'+TOPIC, pending);
   flushing = false;
+  if (cur) renderLevels();
 }
 
 function ingest(ev){
@@ -315,6 +316,7 @@ function rebuild(){
     notified.add(c.id);
     if (!claims[L.k] || claims[L.k].id !== c.id) pop = L.k;
     if (cur && c.time >= OPEN - 15000 && !isMe(c)) announceOther(L, c);
+    if (cur && isMe(c) && c.time >= OPEN - 15000) news('✓ '+L.name+': avviso arrivato a tutti');
   }
   claims = next;
   pending = pending.filter(p => !(p.p && claims[p.p]));
@@ -339,7 +341,7 @@ function nextOther(){
   setTimeout(nextOther, 2600);
 }
 
-function setNet(ok){ $('net').className = 'net ' + (ok ? 'on' : 'off'); }
+function setNet(ok){ $('net').className = 'net ' + (ok ? 'on' : 'off'); $('netTxt').textContent = ok ? 'online' : 'offline'; $('netTxt').style.color = ok ? '#3ecf7a' : '#e0a030'; }
 
 let polling = false, lastPoll = 0, pollEvery = 45000, nextPollAt = 0;
 function backoff(){ pollEvery = Math.min(pollEvery*2, 180000); nextPollAt = Date.now() + pollEvery; }
