@@ -80,11 +80,17 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="mqtt.min.js"></script>
 <script>
 const PNG_CARDS = [["«Tempi difficili»", "«Dobbiamo affrontare le sfide quotidiane»", "Si parla di crescita senza mostrare un grafico", "Applausi a un pensionato", "«I numeri ci danno ragione»", "«Win-win»", "«Innovazione»", "«Senso di appartenenza»", "«Lavoro in team»", "«Nonostante tutto, siamo cresciuti»", "«Siamo una famiglia»", "«B2B»", "Qualcuno controlla le mail aziendali", "Si ringraziano i dipendenti e poi si torna a lavorare", "«La professionalità che ci contraddistingue»", "«Qui nessuno è un numero»", "«Grazie a tutti, nessuno escluso»", "Annunciato un team building", "«Il 2027 sarà l'anno della svolta»", "«Fare squadra»", "«Uscire dalla comfort zone»", "«Confido nel senso di responsabilità di tutti»", "«Fatturato in crescita»", "«Sinergie»", "«I risultati sono merito di tutti»"], ["Battuta del capo, risata obbligatoria", "«Il cliente al centro»", "«Siamo una famiglia»", "Si nominano i sacrifici senza parlare di stipendi", "«È stato un anno sfidante»", "«Grazie per l'impegno profuso»", "«B2B»", "Un dirigente parla di intelligenza artificiale", "«Partner»", "«Nonostante il contesto difficile»", "«Il nostro DNA»", "«Abbiamo dimostrato di saper reagire»", "«Lavoro in team»", "«La crescita qualitativa continua»", "«Sinergie»", "«Non abbiamo mai lasciato a casa nessuno»", "Qualcuno cita la collaborazione con il Politecnico", "Si parla di crescita senza mostrare un grafico", "«Il prossimo anno sarà decisivo»", "«Sacrifici»", "«Qui nessuno è un numero»", "«Grazie a tutti, nessuno escluso»", "«Il processo è trasparente e condiviso»", "«Abbiamo superato le aspettative»", "Qualcuno ricorda i tempi del fondatore"], ["«Il rispetto dei nostri valori»", "«Abbiamo dimostrato di saper reagire»", "«Uscire dalla comfort zone»", "«Continuare sulla strada tracciata»", "«Abbiamo raggiunto risultati importanti»", "Complimenti a un dirigente per il lavoro svolto", "«Il cliente al centro»", "«Abbiamo superato le aspettative»", "«Il nostro patrimonio aziendale»", "«I numeri ci danno ragione»", "«Siamo una famiglia»", "«Siamo un'azienda sana»", "«I risultati sono merito di tutti»", "«Nonostante tutto, siamo cresciuti»", "Si ringraziano i dipendenti e poi si torna a lavorare", "«Innovazione»", "«La mia porta è sempre aperta»", "«Sinergie»", "«Il prossimo anno sarà decisivo»", "«La professionalità che ci contraddistingue»", "«Il nostro DNA»", "«Lavoro in team»", "«La crescita qualitativa continua»", "«Mindset»", "Un dirigente parla di intelligenza artificiale"], ["«Non abbiamo mai lasciato a casa nessuno»", "Battuta del capo, risata obbligatoria", "«Uscire dalla comfort zone»", "Annunciato un team building", "«Il cliente al centro»", "«Nonostante il contesto difficile»", "«Abbiamo dimostrato di saper reagire»", "«Grazie per l'impegno profuso»", "Il discorso contiene più ringraziamenti che notizie", "«Remare tutti nella stessa direzione»", "«I risultati sono merito di tutti»", "Qualcuno controlla le mail aziendali", "Applausi a un pensionato", "«Il nostro DNA»", "«Partner»", "«Tempi difficili»", "«Win-win»", "«Un brindisi a tutti noi!»", "«Lavoro in team»", "«Le persone sono il nostro asset più importante»", "«Consolidato»", "«Nonostante tutto, siamo cresciuti»", "«Nuove sfide entusiasmanti»", "«Siamo una famiglia»", "«Il 2027 sarà l'anno della svolta»"], ["Citato l'automotive", "«Siamo una famiglia»", "«Confido nel senso di responsabilità di tutti»", "Citato l'aerospazio", "«Grazie a tutti, nessuno escluso»", "«Orgoglio»", "«Mindset»", "Battuta del capo, risata obbligatoria", "Un dirigente parla di intelligenza artificiale", "«Risultati straordinari»", "Applausi a un pensionato", "«Il nostro territorio»", "Premiazione a sorpresa", "«Nonostante il contesto difficile»", "«Abbiamo fatto più con meno»", "«Lavoro in team»", "«Abbiamo raggiunto risultati importanti»", "Applauso fatto partire da un manager", "Qualcuno cita la collaborazione con il Politecnico", "«Tempi difficili»", "«Innovazione»", "«Uscire dalla comfort zone»", "Il discorso dura più del previsto", "«Il processo è trasparente e condiviso»", "«Rimboccarsi le maniche»"], ["«Remare tutti nella stessa direzione»", "Si ringraziano i dipendenti e poi si torna a lavorare", "«Uscire dalla comfort zone»", "Un dirigente parla di intelligenza artificiale", "Slide proiettate durante la festa", "«Il 2027 sarà l'anno della svolta»", "«Investire sulle persone»", "«Nonostante tutto, siamo cresciuti»", "Annunciato un team building", "«Le persone sono il nostro asset più importante»", "«Dobbiamo affrontare le sfide quotidiane»", "«Attaccamento alla maglia»", "«È stato un anno sfidante»", "«Tempi difficili»", "«Innovazione»", "«Dobbiamo continuare così»", "«Il prossimo anno sarà decisivo»", "«Abbiamo fatto più con meno»", "«Le nostre radici»", "«Il nostro territorio»", "Qualcuno cita la collaborazione con il Politecnico", "«Lavoro in team»", "«Siamo una famiglia»", "Applausi a un pensionato", "Citato l'automotive"], ["Premiazione a sorpresa", "Il discorso contiene più ringraziamenti che notizie", "Qualcuno cita la collaborazione con il Politecnico", "«I risultati sono merito di tutti»", "«Risultati straordinari»", "Qualcuno ricorda i tempi del fondatore", "«Grazie a tutti, nessuno escluso»", "«La professionalità che ci contraddistingue»", "Qualcuno controlla le mail aziendali", "«Dobbiamo continuare così»", "«La crescita qualitativa continua»", "Si nominano i sacrifici senza parlare di stipendi", "Il buffet viene chiamato «rinfresco»", "«Attaccamento alla maglia»", "«Partner»", "«Fatturato in crescita»", "«Siamo una famiglia»", "«Abbiamo superato le aspettative»", "«Il nostro patrimonio aziendale»", "«Il 2027 sarà l'anno della svolta»", "«Qui nessuno è un numero»", "«Siamo un'azienda sana»", "«Il prossimo anno sarà decisivo»", "«Lavoro in team»", "«Orgoglio»"], ["«Siamo una famiglia»", "«Lavoro in team»", "«Il nostro DNA»", "«Abbiamo raggiunto risultati importanti»", "«Le nostre radici»", "«I risultati sono merito di tutti»", "«Nuove sfide entusiasmanti»", "«Ci vediamo a gennaio carichi!»", "«Abbiamo superato le aspettative»", "«Il nostro territorio»", "«Il prossimo anno sarà decisivo»", "«Resilienza»", "Applausi a un pensionato", "Qualcuno cita la collaborazione con il Politecnico", "Si parla di innovazione senza citare un prodotto", "«Fatturato in forte crescita»", "Un dirigente parla di intelligenza artificiale", "«Nonostante il contesto difficile»", "«Remare tutti nella stessa direzione»", "Qualcuno controlla le mail aziendali", "«Grazie a tutti, nessuno escluso»", "«Non abbiamo mai lasciato a casa nessuno»", "Il buffet viene chiamato «rinfresco»", "«Dobbiamo affrontare le sfide quotidiane»", "«È stato un anno sfidante»"], ["«Sinergie»", "«Nonostante tutto, siamo cresciuti»", "«Remare tutti nella stessa direzione»", "«Grazie a tutti, nessuno escluso»", "«È stato un anno sfidante»", "«Lavoro in team»", "«Consolidato»", "«Mindset»", "Si nominano i sacrifici senza parlare di stipendi", "«Partner»", "«Il processo è trasparente e condiviso»", "«Siamo sulla stessa barca»", "«Sacrifici»", "«Qui nessuno è un numero»", "«Tempi difficili»", "«Il prossimo anno sarà decisivo»", "Qualcuno cita la collaborazione con il Politecnico", "«I numeri ci danno ragione»", "Applausi a un pensionato", "«Un brindisi a tutti noi!»", "«Resilienza»", "«Abbiamo raggiunto risultati importanti»", "«Fatturato in crescita»", "«Siamo una famiglia»", "«Risultati straordinari»"], ["Si parla di innovazione senza citare un prodotto", "«Il nostro DNA»", "Complimenti a un dirigente per il lavoro svolto", "«Partner»", "«La crescita qualitativa continua»", "«Nonostante tutto, siamo cresciuti»", "Si ringraziano i dipendenti e poi si torna a lavorare", "«Abbiamo dimostrato di saper reagire»", "«Lavoro in team»", "«Confido nel senso di responsabilità di tutti»", "Citato l'aerospazio", "Citato l'automotive", "Un dirigente parla di intelligenza artificiale", "«Nuove sfide entusiasmanti»", "«Tempi difficili»", "«Resilienza»", "«Fatturato in crescita»", "«Abbiamo fatto più con meno»", "«Mindset»", "«Anno molto positivo»", "«Rimboccarsi le maniche»", "«Siamo sulla stessa barca»", "«Siamo una famiglia»", "Qualcuno ricorda i tempi del fondatore", "«Orgoglio»"], ["«Nonostante il contesto difficile»", "«Nuove sfide entusiasmanti»", "«Fatturato in forte crescita»", "Un dirigente parla di intelligenza artificiale", "Premiazione a sorpresa", "Si parla di innovazione senza citare un prodotto", "«Le nostre radici»", "«Lavoro in team»", "«Nonostante tutto, siamo cresciuti»", "Complimenti a un dirigente per il lavoro svolto", "Applauso fatto partire da un manager", "«Il nostro patrimonio aziendale»", "«Confido nel senso di responsabilità di tutti»", "«Dobbiamo affrontare le sfide quotidiane»", "«Uscire dalla comfort zone»", "«Consolidato»", "«Un brindisi a tutti noi!»", "«B2B»", "«Innovazione»", "«Qui nessuno è un numero»", "«Ci vediamo a gennaio carichi!»", "«Grazie per l'impegno profuso»", "«I risultati sono merito di tutti»", "«Siamo una famiglia»", "«La mia porta è sempre aperta»"], ["«Consolidato»", "«Partner»", "«Dobbiamo affrontare le sfide quotidiane»", "«Attaccamento alla maglia»", "«Uscire dalla comfort zone»", "«Il rispetto dei nostri valori»", "«Grazie a tutti, nessuno escluso»", "«Siamo una famiglia»", "«Non abbiamo mai lasciato a casa nessuno»", "«Lavoro in team»", "«Win-win»", "«Le persone sono il nostro asset più importante»", "«Le nostre radici»", "Annunciato un team building", "«La crescita qualitativa continua»", "«La professionalità che ci contraddistingue»", "«Il nostro DNA»", "Si nominano i sacrifici senza parlare di stipendi", "«Ci vediamo a gennaio carichi!»", "«I numeri ci danno ragione»", "«Tempi difficili»", "«Innovazione»", "«Abbiamo fatto più con meno»", "«Grazie per l'impegno profuso»", "«Fatturato in crescita»"], ["«Non abbiamo mai lasciato a casa nessuno»", "«Remare tutti nella stessa direzione»", "«Siamo una famiglia»", "«Il nostro DNA»", "Applausi a un pensionato", "«La professionalità che ci contraddistingue»", "«Il 2027 sarà l'anno della svolta»", "«Dobbiamo continuare così»", "«Le persone sono il nostro asset più importante»", "«Abbiamo raggiunto risultati importanti»", "Citato l'automotive", "«Uscire dalla comfort zone»", "«Siamo un'azienda sana»", "«Lavoro in team»", "«Nuove sfide entusiasmanti»", "«Il cliente al centro»", "«B2B»", "«Siamo sulla stessa barca»", "«Consolidato»", "Si nominano i sacrifici senza parlare di stipendi", "Battuta del capo, risata obbligatoria", "Qualcuno cita la collaborazione con il Politecnico", "Citato l'aerospazio", "«Fatturato in forte crescita»", "Il buffet viene chiamato «rinfresco»"], ["«Le persone sono il nostro asset più importante»", "Premiazione a sorpresa", "Si nominano i sacrifici senza parlare di stipendi", "«Continuare sulla strada tracciata»", "«Abbiamo dimostrato di saper reagire»", "Applauso fatto partire da un manager", "«Siamo una famiglia»", "«Risultati straordinari»", "Un dirigente parla di intelligenza artificiale", "«B2B»", "«Grazie per l'impegno profuso»", "Complimenti a un dirigente per il lavoro svolto", "«Qui nessuno è un numero»", "«Fatturato in forte crescita»", "«Abbiamo raggiunto risultati importanti»", "«Lavoro in team»", "«Un brindisi a tutti noi!»", "«Consolidato»", "«Il contributo di ciascuno è fondamentale»", "«Remare tutti nella stessa direzione»", "«Nuove sfide entusiasmanti»", "«Il nostro patrimonio aziendale»", "Si parla di crescita senza mostrare un grafico", "Il discorso contiene più ringraziamenti che notizie", "«Partner»"], ["«Abbiamo fatto più con meno»", "«Nonostante tutto, siamo cresciuti»", "«Dobbiamo continuare così»", "«Abbiamo raggiunto risultati importanti»", "«Sacrifici»", "Il buffet viene chiamato «rinfresco»", "«Orgoglio»", "«Siamo un'azienda sana»", "«È stato un anno sfidante»", "«Siamo una famiglia»", "«Lavoro in team»", "Annunciato un team building", "«Innovazione»", "«Fare squadra»", "Si ringraziano i dipendenti e poi si torna a lavorare", "«Il processo è trasparente e condiviso»", "«I risultati sono merito di tutti»", "«I numeri ci danno ragione»", "«Attaccamento alla maglia»", "«Confido nel senso di responsabilità di tutti»", "«La crescita qualitativa continua»", "«Nuove sfide entusiasmanti»", "«Rimboccarsi le maniche»", "«Investire sulle persone»", "«Ci vediamo a gennaio carichi!»"], ["Citato l'eBESS", "«Il nostro patrimonio aziendale»", "«Sinergie»", "«Abbiamo dimostrato di saper reagire»", "«Lavoro in team»", "Si parla di innovazione senza citare un prodotto", "Si ringraziano i dipendenti e poi si torna a lavorare", "Un dirigente parla di intelligenza artificiale", "Slide proiettate durante la festa", "«Le nostre radici»", "«Grazie a tutti, nessuno escluso»", "«I risultati sono merito di tutti»", "«Dobbiamo continuare così»", "Citato l'automotive", "Complimenti a un dirigente per il lavoro svolto", "«Il processo è trasparente e condiviso»", "«Siamo una famiglia»", "«Il cliente al centro»", "«La mia porta è sempre aperta»", "«Mindset»", "Si nominano i sacrifici senza parlare di stipendi", "«Win-win»", "«I numeri ci danno ragione»", "«Nonostante tutto, siamo cresciuti»", "«Risultati straordinari»"], ["«Qui nessuno è un numero»", "«Lavoro in team»", "«I nostri valori»", "«Siamo una famiglia»", "«Investire sulle persone»", "«Sacrifici»", "Il discorso contiene più ringraziamenti che notizie", "«Orgoglio»", "«Anno molto positivo»", "«È stato un anno sfidante»", "«La mia porta è sempre aperta»", "«Il rispetto dei nostri valori»", "«Risultati straordinari»", "«Non abbiamo mai lasciato a casa nessuno»", "«Attaccamento alla maglia»", "«Fatturato in forte crescita»", "«Il contributo di ciascuno è fondamentale»", "«Abbiamo fatto più con meno»", "Qualcuno controlla le mail aziendali", "«Abbiamo raggiunto risultati importanti»", "«Nuove sfide entusiasmanti»", "«Dobbiamo continuare così»", "Complimenti a un dirigente per il lavoro svolto", "«Il processo è trasparente e condiviso»", "«La crescita qualitativa continua»"], ["«Siamo sulla stessa barca»", "Si ringraziano i dipendenti e poi si torna a lavorare", "«Senso di appartenenza»", "«Il processo è trasparente e condiviso»", "Citato l'automotive", "Si nominano i sacrifici senza parlare di stipendi", "«La professionalità che ci contraddistingue»", "«I risultati sono merito di tutti»", "«Rimboccarsi le maniche»", "«Remare tutti nella stessa direzione»", "«Ci vediamo a gennaio carichi!»", "Citato l'eBESS", "«Abbiamo superato le aspettative»", "«Siamo una famiglia»", "«I nostri valori»", "«Il nostro DNA»", "Premiazione a sorpresa", "«Grazie a tutti, nessuno escluso»", "«Dobbiamo continuare così»", "«Lavoro in team»", "Si parla di innovazione senza citare un prodotto", "Il discorso contiene più ringraziamenti che notizie", "«Confido nel senso di responsabilità di tutti»", "«Un brindisi a tutti noi!»", "«La mia porta è sempre aperta»"], ["«Le nostre radici»", "«Qui nessuno è un numero»", "«Tempi difficili»", "«La mia porta è sempre aperta»", "«I risultati sono merito di tutti»", "«B2B»", "«Il prossimo anno sarà decisivo»", "«Investire sulle persone»", "«Un brindisi a tutti noi!»", "«Sinergie»", "«Siamo una famiglia»", "«Fatturato in forte crescita»", "«Risultati straordinari»", "«La professionalità che ci contraddistingue»", "«Nuove sfide entusiasmanti»", "Citato l'automotive", "«Dobbiamo continuare così»", "«Partner»", "«I nostri valori»", "«Grazie per l'impegno profuso»", "«Siamo un'azienda sana»", "«Lavoro in team»", "«Il nostro DNA»", "«Uscire dalla comfort zone»", "«Abbiamo superato le aspettative»"], ["Si parla di innovazione senza citare un prodotto", "Applausi a un pensionato", "«Dobbiamo continuare così»", "«La mia porta è sempre aperta»", "Citato l'aerospazio", "«Lavoro in team»", "«Attaccamento alla maglia»", "«Rimboccarsi le maniche»", "«Sacrifici»", "«Fare squadra»", "Complimenti a un dirigente per il lavoro svolto", "Un dirigente parla di intelligenza artificiale", "«Siamo una famiglia»", "Premiazione a sorpresa", "«Anno molto positivo»", "«Abbiamo superato le aspettative»", "«Confido nel senso di responsabilità di tutti»", "«Grazie per l'impegno profuso»", "«Il nostro patrimonio aziendale»", "«Ci vediamo a gennaio carichi!»", "«Uscire dalla comfort zone»", "«Il cliente al centro»", "«Grazie a tutti, nessuno escluso»", "«Il prossimo anno sarà decisivo»", "«Innovazione»"]];
 const DATA = {"pool": ["«Le persone sono il nostro asset più importante»", "«È stato un anno sfidante»", "«Fare squadra»", "«Uscire dalla comfort zone»", "«Risultati straordinari»", "«Nonostante il contesto difficile»", "«Grazie a tutti, nessuno escluso»", "«Il 2027 sarà l'anno della svolta»", "«Il cliente al centro»", "«Remare tutti nella stessa direzione»", "«Resilienza»", "«Sinergie»", "«I nostri valori»", "«Nuove sfide entusiasmanti»", "«Ci vediamo a gennaio carichi!»", "Applauso fatto partire da un manager", "Battuta del capo, risata obbligatoria", "Slide proiettate durante la festa", "«Il nostro DNA»", "Annunciato un team building", "«Win-win»", "«Mindset»", "Premiazione a sorpresa", "«Siamo sulla stessa barca»", "Qualcuno controlla le mail aziendali", "«Fatturato in crescita»", "«Tempi difficili»", "«Un brindisi a tutti noi!»", "«Abbiamo superato le aspettative»", "«Investire sulle persone»", "«Partner»", "Citato l'aerospazio", "«Consolidato»", "«Fatturato in forte crescita»", "«Anno molto positivo»", "«Sacrifici»", "«Qui nessuno è un numero»", "«La mia porta è sempre aperta»", "«Rimboccarsi le maniche»", "«Attaccamento alla maglia»", "«Senso di appartenenza»", "«Il nostro territorio»", "«Siamo un'azienda sana»", "«Non abbiamo mai lasciato a casa nessuno»", "«Le nostre radici»", "«Orgoglio»", "Complimenti a un dirigente per il lavoro svolto", "Applausi a un pensionato", "«B2B»", "Citato l'automotive", "Citato l'eBESS", "«Innovazione»", "«Confido nel senso di responsabilità di tutti»", "«Grazie per l'impegno profuso»", "«Il contributo di ciascuno è fondamentale»", "«La crescita qualitativa continua»", "«Dobbiamo affrontare le sfide quotidiane»", "«La professionalità che ci contraddistingue»", "«Il rispetto dei nostri valori»", "«Il nostro patrimonio aziendale»", "«Continuare sulla strada tracciata»", "«Il processo è trasparente e condiviso»", "«Abbiamo raggiunto risultati importanti»", "«I numeri ci danno ragione»", "«Nonostante tutto, siamo cresciuti»", "«Abbiamo dimostrato di saper reagire»", "«Il prossimo anno sarà decisivo»", "«Dobbiamo continuare così»", "«Abbiamo fatto più con meno»", "«I risultati sono merito di tutti»", "Il discorso dura più del previsto", "Si ringraziano i dipendenti e poi si torna a lavorare", "Il buffet viene chiamato «rinfresco»", "Qualcuno cita la collaborazione con il Politecnico", "Un dirigente parla di intelligenza artificiale", "Si parla di innovazione senza citare un prodotto", "Si nominano i sacrifici senza parlare di stipendi", "Qualcuno ricorda i tempi del fondatore", "Si parla di crescita senza mostrare un grafico", "Il discorso contiene più ringraziamenti che notizie"], "must": ["«Siamo una famiglia»", "«Lavoro in team»"]};
 const TOPIC_BASE = 'tmb-b56d6c9ba26eaa9604b0';
-const NTFY = 'https://ntfy.sh';
+const BROKERS = (window.TEST_BROKERS) || [
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt',
+  'wss://mqtt.eclipseprojects.io:443/mqtt',
+];
+const MQTT_V = window.TEST_MQTT_V || 5;
 const ADMIN_HASH = '9ab1d9bcfb337de12e25320ace18b499a5ad2983df4fbb0e0ec6c5b1ba56ba5d';
 
 const $ = id => document.getElementById(id);
@@ -226,115 +232,124 @@ function check(){
   }
 }
 
-/* ---------- realtime (ntfy.sh) ----------
-   The ntfy topic is an append-only log. Every phone keeps a copy of it and
-   rebuilds the whole state (prizes, last reset) from scratch on every change:
-   - a full poll of the cached log at start, every 15 s, and when the phone wakes up
-   - a live SSE stream for instant updates
-   So late joiners and phones that slept are always realigned. */
-const logMap = new Map();   // id -> ntfy event
-let logOrder = [];          // ids in server order
+/* ---------- realtime (MQTT over secure WebSocket) ----------
+   Every event (prize claim or reset) is published as a *retained* message on its
+   own topic  <base>/ev/<nonce>. Subscribing to <base>/ev/# returns the whole
+   history, then new events live. The page talks to several public brokers at
+   once and merges what it receives (deduplicated by nonce), so one blocked or
+   flaky broker doesn't split the game. State is rebuilt from scratch from the
+   event list every time, ordered by timestamp. */
+const BASE = TOPIC.replace(/[^a-zA-Z0-9_-]/g,'');
+const EV_TOPIC = BASE + '/ev/';
+const events = new Map();   // nonce -> msg
 const notified = new Set();
+const conns = [];           // {url, client, ok, err}
+let lastErr = '';
 
+function nonce(){ return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+
+function setNet(){
+  const ok = conns.some(c => c.ok);
+  $('net').className = 'net ' + (ok ? 'on' : 'off');
+  $('netTxt').textContent = ok ? 'online' : 'offline';
+  $('netTxt').style.color = ok ? '#3ecf7a' : '#e0a030';
+}
+
+function pubOpts(){
+  const o = {qos:1, retain:true};
+  if (MQTT_V === 5) o.properties = {messageExpiryInterval: 24*3600};
+  return o;
+}
+function sendTo(c, msg){
+  return new Promise(res => {
+    if (!c.ok) return res(false);
+    try { c.client.publish(EV_TOPIC + msg.n, JSON.stringify(msg), pubOpts(), err => { if (err) { lastErr = String(err.message || err); res(false); } else res(true); }); }
+    catch(e){ lastErr = String(e.message || e); res(false); }
+  });
+}
+// a message stays pending until it comes back to us from a broker
+async function flush(){
+  if (!pending.length) return;
+  for (const msg of pending.slice()) {
+    for (const c of conns) {
+      if (!c.ok) continue;
+      if ((msg.sent || []).includes(c.url)) continue;
+      if (await sendTo(c, msg)) { msg.sent = (msg.sent || []).concat(c.url); }
+    }
+  }
+  store.set('bingo-pending-'+TOPIC, pending);
+  if (cur) renderLevels();
+}
 function publish(k){
   pending.push({p:k, name:me, card:cur, t:Date.now(), n:nonce()});
   store.set('bingo-pending-'+TOPIC, pending);
   flush();
 }
-let lastErr = '';
-// Publish with a plain GET (ntfy's /publish endpoint): no request body, no preflight,
-// nothing for browsers or proxies to object to. If fetch itself is refused, fall back
-// to an image beacon. Delivery is confirmed only when the message shows up in the log.
-function pubUrl(obj){ return NTFY+'/'+TOPIC+'/publish?message='+encodeURIComponent(JSON.stringify(obj)); }
-async function send(obj){
-  const url = pubUrl(obj);
-  try {
-    const r = await fetch(url, {cache:'no-store'});
-    if (r.ok) { lastErr = ''; return 'ok'; }
-    lastErr = 'HTTP '+r.status; if (r.status === 429) backoff();
-    return 'fail';
-  } catch(e) {
-    lastErr = 'fetch: '+((e && e.message) || e);
-    await new Promise(res => { const img = new Image(); img.onload = img.onerror = () => res(); img.src = url + '&_=' + Date.now(); setTimeout(res, 4000); });
-    return 'maybe';
-  }
-}
-let flushing = false;
-async function flush(){
-  if (flushing || !pending.length) return;
-  flushing = true;
-  for (const msg of pending.slice()){
-    if (msg.p && claims[msg.p]) continue;
-    if (msg.lastTry && Date.now() - msg.lastTry < 15000) continue;   // a blind send is in flight: give the log time to show it
-    msg.lastTry = Date.now();
-    const res = await send(msg);
-    if (res === 'ok') { pending = pending.filter(m => m.n !== msg.n); setNet(true); }
-    else if (res === 'fail') { delete msg.lastTry; setNet(false); break; }
-    setTimeout(() => poll(true), 1500);
-  }
-  pending = pending.filter(p => !(p.p && claims[p.p]));
-  store.set('bingo-pending-'+TOPIC, pending);
-  flushing = false;
-  if (cur) renderLevels();
-}
-function nonce(){ return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
 
-function ingest(ev){
-  if (!ev || ev.event !== 'message' || !ev.id) return false;
-  if (logMap.has(ev.id)) return false;
-  logMap.set(ev.id, ev); logOrder.push(ev.id);
-  return true;
+const seenOn = new Map();   // nonce -> Set(broker url)
+function markSeen(n, url){ if (!seenOn.has(n)) seenOn.set(n, new Set()); seenOn.get(n).add(url); }
+// copy events between brokers, so players connected to different brokers still meet
+function relay(m){
+  for (const c of conns) {
+    if (!c.ok || seenOn.get(m.n)?.has(c.url)) continue;
+    markSeen(m.n, c.url);
+    sendTo(c, m);
+  }
 }
+function receive(c, payload){
+  let m; try { m = JSON.parse(payload.toString()); } catch(e){ return; }
+  if (!m || typeof m.n !== 'string' || typeof m.t !== 'number') return;
+  if (m.type !== 'reset' && !(LV[m.p] && typeof m.name === 'string')) return;
+  markSeen(m.n, c.url);
+  if (!events.has(m.n)) { events.set(m.n, m); scheduleRebuild(); }
+  relay(m);
+}
+let rbT = null;
+function scheduleRebuild(){ if (!rbT) rbT = setTimeout(() => { rbT = null; rebuild(); }, 60); }
 
 let localResetAt = store.get('bingo-localreset-'+TOPIC) || 0;
 function rebuild(){
-  const next = {}; let resetT = 0; const nonces = new Set();
-  for (const id of logOrder){
-    const ev = logMap.get(id); let m;
-    try { m = JSON.parse(ev.message); } catch(e){ continue; }
-    if (!m) continue;
-    if (m.n) { if (nonces.has(m.n)) continue; nonces.add(m.n); }
-    const t = ev.time ? ev.time*1000 : (m.t || 0);
-    if (m.type === 'reset') { for (const k in next) delete next[k]; resetT = Math.max(resetT, t); continue; }
-    if (!LV[m.p] || typeof m.name !== 'string') continue;
-    if (localResetAt && t <= localResetAt) continue;
-    if (!next[m.p]) next[m.p] = {name: m.name.slice(0,24), card: m.card, time: t, id: ev.id};
+  const list = Array.from(events.values()).sort((a,b) => a.t - b.t || (a.n < b.n ? -1 : 1));
+  let resetT = 0;
+  for (const m of list) if (m.type === 'reset') resetT = Math.max(resetT, m.t);
+  const floor = Math.max(resetT, localResetAt);
+  const next = {};
+  for (const m of list) {
+    if (m.type === 'reset' || m.t < floor) continue;
+    if (!next[m.p]) next[m.p] = {name: m.name.slice(0,24), card: m.card, time: m.t, id: m.n};
   }
+  if (localResetAt && resetT >= localResetAt) { localResetAt = 0; store.set('bingo-localreset-'+TOPIC, 0); }
 
-  if (localResetAt && resetT >= localResetAt - 120000) { localResetAt = 0; store.set('bingo-localreset-'+TOPIC, 0); }
-  // a reset newer than the last one this phone applied wipes the local card too
   const seenReset = store.get('bingo-reset-'+TOPIC) || 0;
   let wiped = false;
   if (resetT > seenReset) {
     store.set('bingo-reset-'+TOPIC, resetT);
-    pending = []; store.set('bingo-pending-'+TOPIC, pending);
+    pending = pending.filter(p => p.type === 'reset' || p.t >= resetT);
     try { Object.keys(localStorage).filter(k=>k.startsWith('bingo-card-')).forEach(k=>localStorage.removeItem(k)); } catch(e){}
     marks = Array(25).fill(false); reached = {};
     wiped = true;
     if (cur && resetT >= OPEN - 15000) { news('🔄 Nuova partita! Cartelle e premi azzerati.'); buzz([100,80,100]); }
   }
 
-  // announce new wins by others (only recent ones, not old history)
   let pop = null;
   for (const L of LEVELS){
     const c = next[L.k];
     if (!c || notified.has(c.id)) continue;
     notified.add(c.id);
     if (!claims[L.k] || claims[L.k].id !== c.id) pop = L.k;
-    if (cur && c.time >= OPEN - 15000 && !isMe(c)) announceOther(L, c);
-    if (cur && isMe(c) && c.time >= OPEN - 15000) news('✓ '+L.name+': avviso arrivato a tutti');
+    if (cur && c.time >= OPEN - 15000) {
+      if (isMe(c)) news('✓ '+L.name+': avviso arrivato a tutti');
+      else announceOther(L, c);
+    }
   }
   claims = next;
-  pending = pending.filter(p => !(p.p && claims[p.p]) && !(p.n && nonces.has(p.n)));
+  pending = pending.filter(p => !events.has(p.n) && !(p.p && claims[p.p] && claims[p.p].id !== p.n));
   store.set('bingo-pending-'+TOPIC, pending);
   if (cur) { if (wiped) render(); else renderLevels(pop); }
 }
 
 let otherQ = [], otherBusy = false;
-function announceOther(L, c){
-  otherQ.push([L, c]);
-  if (!otherBusy) nextOther();
-}
+function announceOther(L, c){ otherQ.push([L, c]); if (!otherBusy) nextOther(); }
 function nextOther(){
   const it = otherQ.shift();
   if (!it) { otherBusy = false; return; }
@@ -347,54 +362,33 @@ function nextOther(){
   setTimeout(nextOther, 2600);
 }
 
-function setNet(ok){ $('net').className = 'net ' + (ok ? 'on' : 'off'); $('netTxt').textContent = ok ? 'online' : 'offline'; $('netTxt').style.color = ok ? '#3ecf7a' : '#e0a030'; }
-
-let polling = false, lastPoll = 0, pollEvery = 45000, nextPollAt = 0;
-function backoff(){ pollEvery = Math.min(pollEvery*2, 180000); nextPollAt = Date.now() + pollEvery; }
-async function poll(force){
-  const now = Date.now();
-  if (polling || (!force && now - lastPoll < 8000)) return;
-  polling = true; lastPoll = now;
-  try {
-    const r = await fetch(NTFY+'/'+TOPIC+'/json?poll=1&since=all', {cache:'no-store'});
-    if (!r.ok) { lastErr = 'HTTP '+r.status; if (r.status === 429) backoff(); throw new Error(lastErr); }
-    const txt = await r.text();
-    const evs = txt.split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch(e){ return null; } })
-                   .filter(ev => ev && ev.event === 'message' && ev.id);
-    const ids = evs.map(ev => ev.id), inPoll = new Set(ids);
-    evs.forEach(ev => logMap.set(ev.id, ev));
-    logOrder = ids.concat(logOrder.filter(id => !inPoll.has(id)));
-    pollEvery = 45000; nextPollAt = Date.now() + pollEvery + Math.random()*10000;
-    setNet(true);
-    rebuild();
-    flush();
-  } catch(e) { if (!lastErr) lastErr = (e && e.message) || 'errore'; setNet(false); if (Date.now() >= nextPollAt) backoff(); }
-  polling = false;
+function connectAll(){
+  if (typeof mqtt === 'undefined') { lastErr = 'libreria MQTT non caricata'; setNet(); return; }
+  BROKERS.forEach(url => {
+    const c = {url, client:null, ok:false, err:''};
+    conns.push(c);
+    try {
+      c.client = mqtt.connect(url, {
+        protocolVersion: MQTT_V, clean: true, keepalive: 30, reconnectPeriod: 3000, connectTimeout: 10000,
+        clientId: 'tmb_' + Math.random().toString(16).slice(2, 12),
+      });
+    } catch(e) { c.err = String(e.message || e); return; }
+    c.client.on('connect', () => {
+      c.ok = true; c.err = ''; setNet();
+      c.client.subscribe(EV_TOPIC + '#', {qos:1}, () => { flush(); setTimeout(() => events.forEach(relay), 2500); });
+    });
+    c.client.on('message', (topic, payload) => receive(c, payload));
+    c.client.on('close', () => { c.ok = false; setNet(); });
+    c.client.on('offline', () => { c.ok = false; setNet(); });
+    c.client.on('error', e => { c.err = String(e && e.message || e); lastErr = c.err; });
+  });
 }
-
-let es = null;
-function connectLive(){
-  try { if (es) es.close(); } catch(e){}
-  const last = logOrder.length ? logOrder[logOrder.length-1] : null;
-  try { es = new EventSource(NTFY+'/'+TOPIC+'/sse' + (last ? '?since='+encodeURIComponent(last) : '')); } catch(e){ es = null; return; }
-  es.onopen = () => setNet(true);
-  es.onerror = () => {
-    setNet(false);
-    if (es && es.readyState === 2) setTimeout(connectLive, 3000);   // closed for good: reopen ourselves
-  };
-  es.onmessage = e => { let ev; try { ev = JSON.parse(e.data); } catch(x){ return; } if (ingest(ev)) rebuild(); };
+function wake(){
+  conns.forEach(c => { try { if (!c.client.connected) c.client.reconnect(); } catch(e){} });
+  flush();
 }
-
-function wake(){ poll(true); if (!es || es.readyState === 2) connectLive(); }
-let hiddenAt = 0;
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
-  poll(true);
-  if (!es || es.readyState === 2 || Date.now() - hiddenAt > 20000) connectLive();   // after a nap, don't trust the old stream
-});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
 addEventListener('online', wake);
-addEventListener('focus', poll);
-setInterval(() => { if (document.visibilityState === 'visible' && Date.now() >= nextPollAt) poll(); }, 5000);
 setInterval(flush, 5000);
 
 /* ---------- admin ---------- */
@@ -407,34 +401,26 @@ let gArmed = null;
 $('globalReset').onclick = async () => {
   const btn = $('globalReset');
   if (!gArmed){ btn.textContent = 'Sicuro? Tocca di nuovo'; gArmed = setTimeout(()=>{ gArmed=null; btn.textContent='Nuova partita per tutti'; }, 3000); return; }
-  clearTimeout(gArmed); gArmed = null; btn.textContent = 'Invio…';
-  // wipe this phone right away, whatever happens to the network
+  clearTimeout(gArmed); gArmed = null;
   const now = Date.now();
   localResetAt = now; store.set('bingo-localreset-'+TOPIC, now);
   store.set('bingo-reset-'+TOPIC, now);
   try { Object.keys(localStorage).filter(k=>k.startsWith('bingo-card-')).forEach(k=>localStorage.removeItem(k)); } catch(e){}
-  pending = pending.filter(p => p.type === 'reset'); store.set('bingo-pending-'+TOPIC, pending);
+  pending = pending.filter(p => p.type === 'reset');
+  pending.push({type:'reset', t:now, n:nonce()});
+  store.set('bingo-pending-'+TOPIC, pending);
   marks = Array(25).fill(false); reached = {}; claims = {};
   render(); news('🔄 Nuova partita! Cartelle e premi azzerati.');
-  const msg = {type:'reset', t:now, n:nonce()};
-  const res = await send(msg);
-  if (res === 'ok') btn.textContent = 'Fatto ✓';
-  else {
-    if (res === 'maybe') msg.lastTry = Date.now();
-    pending.push(msg); store.set('bingo-pending-'+TOPIC, pending);
-    btn.textContent = res === 'maybe' ? 'Inviato, verifico…' : 'Non inviato ('+lastErr+'), riprovo da solo';
-  }
-  setTimeout(()=>poll(true), 1200);
-  setTimeout(()=>btn.textContent='Nuova partita per tutti', 4000);
+  btn.textContent = conns.some(c=>c.ok) ? 'Inviato ✓' : 'Nessuna rete: invio appena torna';
+  flush(); rebuild();
+  setTimeout(()=>btn.textContent='Nuova partita per tutti', 3500);
 };
-$('diag').onclick = async () => {
-  const out = $('diagOut'); out.textContent = 'Controllo…';
-  const t0 = Date.now(); let a, b;
-  try { const r = await fetch(NTFY+'/v1/health', {cache:'no-store'}); a = 'server '+(r.ok ? 'OK' : 'HTTP '+r.status); } catch(e){ a = 'server NON raggiungibile ('+e.message+')'; }
-  try { const r = await fetch(NTFY+'/'+TOPIC+'/json?poll=1&since=all', {cache:'no-store'}); b = r.ok ? ((await r.text()).split('\n').filter(Boolean).length+' messaggi sul canale') : 'canale HTTP '+r.status; } catch(e){ b = 'canale NON raggiungibile ('+e.message+')'; }
-  let c;
-  try { const r = await fetch(NTFY+'/'+TOPIC+'-diag/publish?message='+encodeURIComponent('diag '+me), {cache:'no-store'}); c = r.ok ? 'invio OK' : 'invio HTTP '+r.status; } catch(e){ c = 'invio BLOCCATO ('+e.message+')'; }
-  out.textContent = a+' · '+b+' · '+c+' · '+(Date.now()-t0)+' ms · diretta '+(es ? ['connessione','attiva','chiusa'][es.readyState] : 'assente')+(lastErr ? ' · ultimo errore: '+lastErr : '');
+$('diag').onclick = () => {
+  const name = u => u.replace('wss://','').split(/[:/]/)[0];
+  $('diagOut').textContent =
+    conns.map(c => name(c.url) + (c.ok ? ' ✓' : ' ✗' + (c.err ? ' ('+c.err+')' : ''))).join(' · ') +
+    ' · eventi: ' + events.size + ' · in attesa: ' + pending.length +
+    (typeof mqtt === 'undefined' ? ' · libreria MQTT NON caricata' : '');
 };
 isAdmin().then(ok => { if (ok) $('adminBar').classList.remove('hidden'); });
 
@@ -488,7 +474,7 @@ function start(){
   openCard(n);
 }
 
-wake();
+connectAll();
 if (me) { $('game').classList.remove('hidden'); start(); }
 else showLogin();
 </script>
