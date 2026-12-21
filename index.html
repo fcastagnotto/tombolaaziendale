@@ -72,6 +72,7 @@
     </div>
     <p class="rules">Tocca la casella quando senti la frase o vedi la scena.<br>Linee: righe, colonne e diagonali.<br>Vince il premio chi ci arriva per primo: lo vedono tutti in tempo reale.</p>
     <p class="rules"><button class="linkbtn" id="rename">Cambia nome</button></p>
+    <div class="bar hidden" id="adminBar"><button id="globalReset" style="background:#7a1e24">Nuova partita per tutti</button></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -81,6 +82,7 @@ const PNG_CARDS = [["«Tempi difficili»", "«Dobbiamo affrontare le sfide quoti
 const DATA = {"pool": ["«Le persone sono il nostro asset più importante»", "«È stato un anno sfidante»", "«Fare squadra»", "«Uscire dalla comfort zone»", "«Risultati straordinari»", "«Nonostante il contesto difficile»", "«Grazie a tutti, nessuno escluso»", "«Il 2027 sarà l'anno della svolta»", "«Il cliente al centro»", "«Remare tutti nella stessa direzione»", "«Resilienza»", "«Sinergie»", "«I nostri valori»", "«Nuove sfide entusiasmanti»", "«Ci vediamo a gennaio carichi!»", "Applauso fatto partire da un manager", "Battuta del capo, risata obbligatoria", "Slide proiettate durante la festa", "«Il nostro DNA»", "Annunciato un team building", "«Win-win»", "«Mindset»", "Premiazione a sorpresa", "«Siamo sulla stessa barca»", "Qualcuno controlla le mail aziendali", "«Fatturato in crescita»", "«Tempi difficili»", "«Un brindisi a tutti noi!»", "«Abbiamo superato le aspettative»", "«Investire sulle persone»", "«Partner»", "Citato l'aerospazio", "«Consolidato»", "«Fatturato in forte crescita»", "«Anno molto positivo»", "«Sacrifici»", "«Qui nessuno è un numero»", "«La mia porta è sempre aperta»", "«Rimboccarsi le maniche»", "«Attaccamento alla maglia»", "«Senso di appartenenza»", "«Il nostro territorio»", "«Siamo un'azienda sana»", "«Non abbiamo mai lasciato a casa nessuno»", "«Le nostre radici»", "«Orgoglio»", "Complimenti a un dirigente per il lavoro svolto", "Applausi a un pensionato", "«B2B»", "Citato l'automotive", "Citato l'eBESS", "«Innovazione»", "«Confido nel senso di responsabilità di tutti»", "«Grazie per l'impegno profuso»", "«Il contributo di ciascuno è fondamentale»", "«La crescita qualitativa continua»", "«Dobbiamo affrontare le sfide quotidiane»", "«La professionalità che ci contraddistingue»", "«Il rispetto dei nostri valori»", "«Il nostro patrimonio aziendale»", "«Continuare sulla strada tracciata»", "«Il processo è trasparente e condiviso»", "«Abbiamo raggiunto risultati importanti»", "«I numeri ci danno ragione»", "«Nonostante tutto, siamo cresciuti»", "«Abbiamo dimostrato di saper reagire»", "«Il prossimo anno sarà decisivo»", "«Dobbiamo continuare così»", "«Abbiamo fatto più con meno»", "«I risultati sono merito di tutti»", "Il discorso dura più del previsto", "Si ringraziano i dipendenti e poi si torna a lavorare", "Il buffet viene chiamato «rinfresco»", "Qualcuno cita la collaborazione con il Politecnico", "Un dirigente parla di intelligenza artificiale", "Si parla di innovazione senza citare un prodotto", "Si nominano i sacrifici senza parlare di stipendi", "Qualcuno ricorda i tempi del fondatore", "Si parla di crescita senza mostrare un grafico", "Il discorso contiene più ringraziamenti che notizie"], "must": ["«Siamo una famiglia»", "«Lavoro in team»"]};
 const TOPIC_BASE = 'tmb-b56d6c9ba26eaa9604b0';
 const NTFY = 'https://ntfy.sh';
+const ADMIN_HASH = '9ab1d9bcfb337de12e25320ace18b499a5ad2983df4fbb0e0ec6c5b1ba56ba5d';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -251,6 +253,7 @@ function handle(raw, isLive){
   if (ev.event !== 'message' || !ev.id || seen.has(ev.id)) return;
   seen.add(ev.id);
   let m; try{ m = JSON.parse(ev.message); }catch(e){ return; }
+  if (m && m.type === 'reset') { applyReset(ev.time ? ev.time*1000 : Date.now(), isLive); return; }
   if (!m || !LV[m.p] || typeof m.name !== 'string') return;
   if (claims[m.p]) return;                       // first one wins
   claims[m.p] = {name: m.name.slice(0,24), card: m.card, time: (ev.time ? ev.time*1000 : m.t)};
@@ -261,6 +264,37 @@ function handle(raw, isLive){
     buzz(120);
   }
 }
+function applyReset(t, isLive){
+  for (const k in claims) delete claims[k];
+  const seenReset = store.get('bingo-reset-'+TOPIC) || 0;
+  if (t > seenReset) {
+    store.set('bingo-reset-'+TOPIC, t);
+    pending = []; store.set('bingo-pending-'+TOPIC, pending);
+    // wipe every saved card on this phone
+    try { Object.keys(localStorage).filter(k=>k.startsWith('bingo-card-')).forEach(k=>localStorage.removeItem(k)); } catch(e){}
+    if (cur) { marks = Array(25).fill(false); reached = {}; }
+    if (isLive) news('🔄 Nuova partita! Cartelle e premi azzerati.');
+  }
+  if (cur) render();
+}
+async function isAdmin(){
+  const k = params.get('admin'); if (!k || !crypto.subtle) return false;
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k));
+  return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join('') === ADMIN_HASH;
+}
+let gArmed = null;
+$('globalReset').onclick = async () => {
+  const btn = $('globalReset');
+  if (!gArmed){ btn.textContent = 'Sicuro? Tocca di nuovo'; gArmed = setTimeout(()=>{ gArmed=null; btn.textContent='Nuova partita per tutti'; }, 3000); return; }
+  clearTimeout(gArmed); gArmed = null; btn.textContent = 'Invio…';
+  try {
+    const r = await fetch(NTFY+'/'+TOPIC, {method:'POST', body: JSON.stringify({type:'reset', t:Date.now()})});
+    btn.textContent = r.ok ? 'Fatto ✓' : 'Errore, riprova';
+  } catch(e) { btn.textContent = 'Niente rete, riprova'; }
+  setTimeout(()=>btn.textContent='Nuova partita per tutti', 2500);
+};
+isAdmin().then(ok => { if (ok) $('adminBar').classList.remove('hidden'); });
+
 function connect(){
   let es;
   try { es = new EventSource(NTFY+'/'+TOPIC+'/sse?since=all'); } catch(e){ return; }
